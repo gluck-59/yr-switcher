@@ -51,6 +51,21 @@ enum WholeWordSelection {
         return String(Array(fullText)[token])
     }
 
+    /// Bundle identifier of the application that actually owns keyboard focus.
+    /// Resolved through the AX focused element's PID rather than
+    /// `NSWorkspace.frontmostApplication`, because system overlays (Spotlight,
+    /// notification banners) never become the LaunchServices frontmost app —
+    /// NSWorkspace would report the app *behind* the overlay, causing callers to
+    /// treat the overlay as that app (e.g. reading a terminal screen while the
+    /// user types into Spotlight). Returns nil when AX exposes no focused
+    /// element, so callers can fall back to NSWorkspace.
+    static func focusedApplicationBundleID() -> String? {
+        guard let element = focusedElement() else { return nil }
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success, pid > 0 else { return nil }
+        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+    }
+
     /// Set the element's selected text range. Returns false when the app
     /// rejects the range.
     private static func select(range: CFRange, in element: AXUIElement) -> Bool {

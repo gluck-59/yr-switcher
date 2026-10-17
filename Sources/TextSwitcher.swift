@@ -129,7 +129,12 @@ class TextSwitcher {
         // Capture the focused-app bundle ID up front; we'll need it later
         // to pick the settle delay. Doing it before Cmd+C makes it robust
         // against any focus transitions during polling.
-        let frontBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        // Resolve the focused app via AX focus first: overlays like Spotlight
+        // never become `NSWorkspace.frontmostApplication`, so NSWorkspace would
+        // report the app behind the overlay (often a terminal) and send us down
+        // the wrong — terminal-screen-reading — path.
+        let frontBundleID = WholeWordSelection.focusedApplicationBundleID()
+            ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         Self.diag("front app: \(frontBundleID ?? "<unknown>")")
 
         let pasteboard = NSPasteboard.general
